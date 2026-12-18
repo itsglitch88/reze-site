@@ -153,46 +153,48 @@ download.onclick = async function (event) {
             return;
         }
 
+        const isIOS = /iPad|iPhone|iPod/.test(navigator.userAgent) ||
+            (navigator.platform === "MacIntel" && navigator.maxTouchPoints > 1);
+
         const file = new File(
             [blob],
             "edited-image.png",
             { type: "image/png" }
         );
 
-        try {
-
-            if (navigator.canShare &&
-                navigator.canShare({ files: [file] })) {
-
+        // على الآيفون/الآيباد فقط: مشاركة، وعلى الحاسبة: تنزيل مباشر
+        if (isIOS && navigator.canShare && navigator.canShare({ files: [file] })) {
+            try {
                 await navigator.share({
                     files: [file],
                     title: "Edited Image"
                 });
-
-            } else {
-
-                const url = URL.createObjectURL(blob);
-                const newTab = window.open(url, "_blank");
-
-                if (!newTab) {
-                    alert("Please allow pop-ups in Safari.");
-                }
-
-                setTimeout(() => {
-                    URL.revokeObjectURL(url);
-                }, 60000);
+                return;
+            } catch (error) {
+                if (error.name === "AbortError") return;
             }
-
-        } catch (error) {
-
-            if (error.name !== "AbortError") {
-                alert("Could not save image: " + error.message);
-            }
-
         }
+
+        const url = URL.createObjectURL(blob);
+
+        if (isIOS) {
+            const newTab = window.open(url, "_blank");
+            if (!newTab) {
+                alert("Please allow pop-ups in Safari.");
+            }
+        } else {
+            const a = document.createElement("a");
+            a.href = url;
+            a.download = "edited-image.png";
+            document.body.appendChild(a);
+            a.click();
+            a.remove();
+        }
+
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 60000);
 
     }, "image/png");
 
 };
-
-
