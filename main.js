@@ -16,18 +16,19 @@ let imgbox = document.querySelector(".img-box");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
+// إخفاء العناصر عند فتح الموقع
 window.onload = function () {
     download.style.display = "none";
     reset.style.display = "none";
     imgbox.style.display = "none";
 };
 
-
+// تطبيق الفلاتر
 function applyFilters() {
 
-    ctx.clearRect(0, 0, canvas.width, canvas.height);
+    if (!img.complete || !img.naturalWidth) return;
 
-    ctx.filter = `
+    canvas.style.filter = `
         saturate(${saturate.value}%)
         contrast(${contrast.value}%)
         brightness(${brightness.value}%)
@@ -36,13 +37,18 @@ function applyFilters() {
         blur(${blur.value}px)
         hue-rotate(${huerotate.value}deg)
     `;
-
-    ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
-
-    ctx.filter = "none";
 }
 
+// استقبال تغييرات أشرطة الفلاتر
+let filters = document.querySelectorAll(
+    "ul li input[type='range']"
+);
 
+filters.forEach(filter => {
+    filter.addEventListener("input", applyFilters);
+});
+
+// إعادة القيم إلى الوضع الأصلي
 function resetvalue() {
 
     saturate.value = 100;
@@ -53,12 +59,10 @@ function resetvalue() {
     blur.value = 0;
     huerotate.value = 0;
 
-    if (img.complete && img.naturalWidth > 0) {
-        applyFilters();
-    }
+    applyFilters();
 }
 
-
+// رفع الصورة
 upload.onchange = function () {
 
     if (!upload.files || !upload.files[0]) return;
@@ -72,13 +76,16 @@ upload.onchange = function () {
             canvas.width = img.naturalWidth;
             canvas.height = img.naturalHeight;
 
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
             imgbox.style.display = "block";
             download.style.display = "block";
             reset.style.display = "block";
 
-            resetvalue();
-
             img.style.display = "none";
+
+            resetvalue();
         };
 
         img.src = file.result;
@@ -87,23 +94,41 @@ upload.onchange = function () {
     file.readAsDataURL(upload.files[0]);
 };
 
-
-let filters = document.querySelectorAll(
-    "ul li input[type='range']"
-);
-
-filters.forEach(filter => {
-
-    filter.addEventListener("input", applyFilters);
-
-});
-
+// إعادة ضبط الفلاتر
 reset.onclick = resetvalue;
 
+// تحميل الصورة بعد تطبيق الفلاتر
+download.onclick = function (event) {
 
-download.onclick = function () {
+    event.preventDefault();
 
-    download.href = canvas.toDataURL("image/png");
+    const exportCanvas = document.createElement("canvas");
 
+    exportCanvas.width = canvas.width;
+    exportCanvas.height = canvas.height;
+
+    const exportCtx = exportCanvas.getContext("2d");
+
+    exportCtx.filter = `
+        saturate(${saturate.value}%)
+        contrast(${contrast.value}%)
+        brightness(${brightness.value}%)
+        sepia(${sepia.value}%)
+        grayscale(${grayscale.value}%)
+        blur(${blur.value}px)
+        hue-rotate(${huerotate.value}deg)
+    `;
+
+    exportCtx.drawImage(
+        img,
+        0,
+        0,
+        exportCanvas.width,
+        exportCanvas.height
+    );
+
+    download.href = exportCanvas.toDataURL("image/png");
     download.download = "edited-image.png";
+
+    download.click();
 };
