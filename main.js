@@ -1,4 +1,3 @@
-
 let saturate = document.getElementById("saturate");
 let contrast = document.getElementById("contrast");
 let brightness = document.getElementById("brightness");
@@ -141,13 +140,13 @@ download.onclick = async function (event) {
     // تطبيق الفلاتر على الصورة
     exportCtx.filter = getFilter();
 
-exportCtx.drawImage(
-    img,
-    0,
-    0,
-    exportCanvas.width,
-    exportCanvas.height
-);
+    exportCtx.drawImage(
+        img,
+        0,
+        0,
+        exportCanvas.width,
+        exportCanvas.height
+    );
 
     // تحويل الصورة إلى ملف PNG
     exportCanvas.toBlob(async function (blob) {
