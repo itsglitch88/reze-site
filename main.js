@@ -15,7 +15,7 @@ let imgbox = document.querySelector(".img-box");
 
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
-
+alert("Canvas filter support: " + ("filter" in ctx));
 // إخفاء العناصر عند بداية التشغيل
 window.onload = function () {
     download.style.display = "none";
@@ -23,19 +23,17 @@ window.onload = function () {
     imgbox.style.display = "none";
 };
 
-// إنشاء الفلتر
 function getFilter() {
     return `
         saturate(${saturate.value}%)
         contrast(${contrast.value}%)
         brightness(${brightness.value}%)
         sepia(${sepia.value}%)
-        grayscale(${grayscale.value}%)
+        grayscale(${grayscale.value})
         blur(${blur.value}px)
         hue-rotate(${huerotate.value}deg)
     `;
 }
-
 // تطبيق الفلاتر مع دعم Safari
 function applyFilters() {
 
@@ -123,41 +121,81 @@ reset.onclick = resetvalue;
 
 
 
-download.addEventListener("click", function (event) {
+download.onclick = async function (event) {
 
     event.preventDefault();
 
     if (!img.complete || !img.naturalWidth) {
-        alert("Upload an image first!");
+        alert("Please upload an image first!");
         return;
     }
 
     const exportCanvas = document.createElement("canvas");
 
-    exportCanvas.width = canvas.width;
-    exportCanvas.height = canvas.height;
+    exportCanvas.width = img.naturalWidth;
+    exportCanvas.height = img.naturalHeight;
 
     const exportCtx = exportCanvas.getContext("2d");
 
+    // تطبيق الفلاتر على الصورة
     exportCtx.filter = getFilter();
 
-    exportCtx.drawImage(
-        img,
-        0,
-        0,
-        exportCanvas.width,
-        exportCanvas.height
-    );
+exportCtx.drawImage(
+    img,
+    0,
+    0,
+    exportCanvas.width,
+    exportCanvas.height
+);
 
-    const imageData = exportCanvas.toDataURL("image/png");
+    // تحويل الصورة إلى ملف PNG
+    exportCanvas.toBlob(async function (blob) {
 
-    const newWindow = window.open();
+        if (!blob) {
+            alert("Image creation failed!");
+            return;
+        }
 
-    if (!newWindow) {
-        alert("Please allow pop-ups in Safari.");
-        return;
-    }
+        const file = new File(
+            [blob],
+            "edited-image.png",
+            { type: "image/png" }
+        );
 
-    newWindow.location.href = imageData;
+        // المشاركة والحفظ على الآيفون
+        try {
 
-});
+            if (navigator.canShare &&
+                navigator.canShare({ files: [file] })) {
+
+                await navigator.share({
+                    files: [file],
+                    title: "Edited Image"
+                });
+
+            } else {
+
+                const url = URL.createObjectURL(blob);
+
+                const newTab = window.open(url, "_blank");
+
+                if (!newTab) {
+                    alert("Please allow pop-ups in Safari.");
+                }
+
+                setTimeout(() => {
+                    URL.revokeObjectURL(url);
+                }, 60000);
+            }
+
+        } catch (error) {
+
+            if (error.name !== "AbortError") {
+                alert("Could not save image: " + error.message);
+            }
+
+        }
+
+    }, "image/png");
+
+};
