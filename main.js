@@ -16,19 +16,16 @@ let imgbox = document.querySelector(".img-box");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-// إخفاء العناصر عند فتح الموقع
+// إخفاء العناصر عند بداية التشغيل
 window.onload = function () {
     download.style.display = "none";
     reset.style.display = "none";
     imgbox.style.display = "none";
 };
 
-// تطبيق الفلاتر
-function applyFilters() {
-
-    if (!img.complete || !img.naturalWidth) return;
-
-    canvas.style.filter = `
+// إنشاء الفلتر
+function getFilter() {
+    return `
         saturate(${saturate.value}%)
         contrast(${contrast.value}%)
         brightness(${brightness.value}%)
@@ -39,16 +36,34 @@ function applyFilters() {
     `;
 }
 
-// استقبال تغييرات أشرطة الفلاتر
-let filters = document.querySelectorAll(
-    "ul li input[type='range']"
-);
+// تطبيق الفلاتر مع دعم Safari
+function applyFilters() {
+
+    let filterValue = getFilter();
+
+    canvas.style.filter = filterValue;
+    canvas.style.webkitFilter = filterValue;
+
+    canvas.style.setProperty("-webkit-filter", filterValue);
+}
+
+// استقبال تغييرات الأشرطة
+let filters = [
+    saturate,
+    contrast,
+    brightness,
+    sepia,
+    grayscale,
+    blur,
+    huerotate
+];
 
 filters.forEach(filter => {
     filter.addEventListener("input", applyFilters);
+    filter.addEventListener("change", applyFilters);
 });
 
-// إعادة القيم إلى الوضع الأصلي
+// إعادة ضبط القيم
 function resetvalue() {
 
     saturate.value = 100;
@@ -77,7 +92,14 @@ upload.onchange = function () {
             canvas.height = img.naturalHeight;
 
             ctx.clearRect(0, 0, canvas.width, canvas.height);
-            ctx.drawImage(img, 0, 0, canvas.width, canvas.height);
+
+            ctx.drawImage(
+                img,
+                0,
+                0,
+                canvas.width,
+                canvas.height
+            );
 
             imgbox.style.display = "block";
             download.style.display = "block";
@@ -94,10 +116,10 @@ upload.onchange = function () {
     file.readAsDataURL(upload.files[0]);
 };
 
-// إعادة ضبط الفلاتر
+// زر إعادة الضبط
 reset.onclick = resetvalue;
 
-// تحميل الصورة بعد تطبيق الفلاتر
+// تحميل الصورة مع الفلاتر
 download.onclick = function (event) {
 
     event.preventDefault();
@@ -109,15 +131,7 @@ download.onclick = function (event) {
 
     const exportCtx = exportCanvas.getContext("2d");
 
-    exportCtx.filter = `
-        saturate(${saturate.value}%)
-        contrast(${contrast.value}%)
-        brightness(${brightness.value}%)
-        sepia(${sepia.value}%)
-        grayscale(${grayscale.value}%)
-        blur(${blur.value}px)
-        hue-rotate(${huerotate.value}deg)
-    `;
+    exportCtx.filter = getFilter();
 
     exportCtx.drawImage(
         img,
