@@ -122,12 +122,13 @@ reset.onclick = resetvalue;
 // تحميل الصورة مع الفلاتر
 
 
+
 download.addEventListener("click", function (event) {
 
     event.preventDefault();
 
     if (!img.complete || !img.naturalWidth) {
-        alert("Please upload an image first");
+        alert("Upload an image first!");
         return;
     }
 
@@ -148,21 +149,15 @@ download.addEventListener("click", function (event) {
         exportCanvas.height
     );
 
-    exportCanvas.toBlob(function(blob) {
+    const imageData = exportCanvas.toDataURL("image/png");
 
-        if (!blob) {
-            alert("Image export failed");
-            return;
-        }
+    const newWindow = window.open();
 
-        const url = URL.createObjectURL(blob);
+    if (!newWindow) {
+        alert("Please allow pop-ups in Safari.");
+        return;
+    }
 
-        window.open(url, "_blank");
-
-        setTimeout(function() {
-            URL.revokeObjectURL(url);
-        }, 60000);
-
-    }, "image/png");
+    newWindow.location.href = imageData;
 
 });
