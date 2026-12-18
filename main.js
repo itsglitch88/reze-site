@@ -16,9 +16,7 @@ let imgbox = document.querySelector(".img-box");
 const canvas = document.getElementById("canvas");
 const ctx = canvas.getContext("2d");
 
-alert("Canvas created!");
 
-alert("Filter support: " + ("filter" in ctx));
 // إخفاء العناصر عند بداية التشغيل
 window.onload = function () {
     download.style.display = "none";
