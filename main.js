@@ -118,9 +118,6 @@ upload.onchange = function () {
 reset.onclick = resetvalue;
 
 // تحميل الصورة مع الفلاتر
-
-
-
 download.onclick = async function (event) {
 
     event.preventDefault();
@@ -131,15 +128,15 @@ download.onclick = async function (event) {
     }
 
     const exportCanvas = document.createElement("canvas");
-
     exportCanvas.width = img.naturalWidth;
     exportCanvas.height = img.naturalHeight;
 
     const exportCtx = exportCanvas.getContext("2d");
 
-    // تطبيق الفلاتر على الصورة
-    exportCtx.filter = getFilter();
+    const filterValue = getFilter().replace(/\s+/g, " ").trim();
 
+    exportCtx.save();
+    exportCtx.filter = filterValue;
     exportCtx.drawImage(
         img,
         0,
@@ -147,8 +144,8 @@ download.onclick = async function (event) {
         exportCanvas.width,
         exportCanvas.height
     );
+    exportCtx.restore();
 
-    // تحويل الصورة إلى ملف PNG
     exportCanvas.toBlob(async function (blob) {
 
         if (!blob) {
@@ -162,7 +159,6 @@ download.onclick = async function (event) {
             { type: "image/png" }
         );
 
-        // المشاركة والحفظ على الآيفون
         try {
 
             if (navigator.canShare &&
@@ -176,7 +172,6 @@ download.onclick = async function (event) {
             } else {
 
                 const url = URL.createObjectURL(blob);
-
                 const newTab = window.open(url, "_blank");
 
                 if (!newTab) {
@@ -199,3 +194,5 @@ download.onclick = async function (event) {
     }, "image/png");
 
 };
+
+
