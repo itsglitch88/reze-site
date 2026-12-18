@@ -120,6 +120,7 @@ upload.onchange = function () {
 reset.onclick = resetvalue;
 
 // تحميل الصورة مع الفلاتر
+
 download.onclick = function (event) {
 
     event.preventDefault();
@@ -141,8 +142,30 @@ download.onclick = function (event) {
         exportCanvas.height
     );
 
-    download.href = exportCanvas.toDataURL("image/png");
-    download.download = "edited-image.png";
+    exportCanvas.toBlob(function (blob) {
 
-    download.click();
+        if (!blob) {
+            alert("حدث خطأ أثناء تجهيز الصورة");
+            return;
+        }
+
+        const imageURL = URL.createObjectURL(blob);
+
+        const link = document.createElement("a");
+
+        link.href = imageURL;
+        link.download = "edited-image.png";
+
+        document.body.appendChild(link);
+
+        link.click();
+
+        link.remove();
+
+        setTimeout(function () {
+            URL.revokeObjectURL(imageURL);
+        }, 10000);
+
+    }, "image/png");
 };
+
